@@ -1,25 +1,68 @@
-# Modèle des entrées du Bullet Journal : tâches, événements et notes.
+# Modèle des entrées du Bullet Journal : événements et notes
 
+import logging
 import uuid
 from abc import ABC, abstractmethod
 from datetime import date, datetime, time
+from enum import Enum
 from typing import Optional
 
-from bujo.enums import Signifier, TaskStatus
+from bujo.exceptions import EmptyNameError, InvalidDateError
+
+logger = logging.getLogger(__name__)
+
+
+class TaskStatus(Enum):
+    # État d'une tâche dans son cycle de vie. Une tâche commence toujours à l'état ``TODO``
+
+    TODO = "à faire"
+    DONE = "terminée"
+    MIGRATED = "migrée"
+    SCHEDULED = "planifiée"
+    CANCELLED = "abandonnée"
+
+
+class Signifier(Enum):
+    # Signifiant ajouté devant une entrée pour la mettre en valeur
+
+    PRIORITY = "*"
+    IDEA = "!"
+
+
+# Vérifie que le nom n'est pas vide et le renvoie sans les espaces autour
+def validate_name(name: str) -> str:
+    if not name or not name.strip():
+        logger.error("Nom invalide : %r", name)
+        raise EmptyNameError("Le nom de l'entrée ne peut pas être vide.")
+    return name.strip()
+
+
+# Vérifie que la valeur est exactement une date (un datetime est refusé car il ne se compare pas à une date)
+def validate_date(value: date) -> date:
+    if type(value) is not date:
+        logger.error("Date invalide : %r", value)
+        raise InvalidDateError(f"Date invalide : {value}.")
+    return value
+
+
+# Vérifie que l'heure est valide
+def validate_time(value: Optional[time]) -> Optional[time]:
+    if value is not None and type(value) is not time:
+        logger.error("Heure invalide : %r", value)
+        raise InvalidDateError(f"Heure invalide : {value}.")
+    return value
 
 
 class Entry(ABC):
-    # Classe abstraite représentant une entrée du Bullet Journal.
+    # Classe abstraite représentant une entrée du Bullet Journal
 
-    # Initialise l'entrée avec un ID unique, les dates et vérifie que le nom n'est pas vide.
+    # Initialise l'entrée avec un ID unique, les dates et vérifie que le nom n'est pas vide
     def __init__(self, name: str, description: str, log_date: Optional[date] = None, signifier: Optional[Signifier] = None) -> None:
-        if not name or not name.strip():
-            raise ValueError("Le nom de l'entrée ne peut pas être vide.")
         self._id = uuid.uuid4().hex
-        self._name = name.strip()
+        self._name = validate_name(name)
         self._description = description
         self._created_at = datetime.now()
-        self._log_date = log_date if log_date else self._created_at.date()
+        self._log_date = validate_date(log_date if log_date else self._created_at.date())
         self.signifier = signifier
 
     @property
@@ -32,9 +75,7 @@ class Entry(ABC):
 
     @name.setter
     def name(self, value: str) -> None:
-        if not value or not value.strip():
-            raise ValueError("Le nom de l'entrée ne peut pas être vide.")
-        self._name = value.strip()
+        self._name = validate_name(value)
 
     @property
     def description(self) -> str:
@@ -52,87 +93,44 @@ class Entry(ABC):
     def log_date(self) -> date:
         return self._log_date
 
-    # Oblige chaque classe fille à définir son propre symbole d'affichage.
+    # Oblige chaque classe fille à définir son propre symbole d'affichage
     @property
     @abstractmethod
     def symbol(self) -> str:
         # Retourne le symbole représentant le type d'entrée
         pass
 
+    # Convertit l'entrée en dictionnaire pour la sauvegarde JSON, chaque classe fille y ajoute son type
+    def to_dict(self) -> dict:
+        return {
+            "id": self._id,
+            "name": self._name,
+            "description": self._description,
+            "created_at": self._created_at.isoformat(),
+            "log_date": self._log_date.isoformat(),
+            "signifier": self.signifier.name if self.signifier else None,
+        }
+
+    # Remet l'ID, la date de création et le signifiant d'origine après un from_dict.
+    def _load_common(self, data: dict) -> None:
+        self._id = data["id"]
+        self._created_at = datetime.fromisoformat(data["created_at"])
+        self.signifier = Signifier[data["signifier"]] if data["signifier"] else None
+
     # Définit l'affichage technique de l'objet dans la console
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}({self.name!r}, {self.log_date})"
 
 
-class Task(Entry):
-    # Classe représentant une tâche du Bullet Journal.
-
-    # Initialise la tâche avec un statut (TODO par défaut) et l'ID d'origine si elle est migrée.
-    def __init__(self, name: str, description: str, log_date: Optional[date] = None, signifier: Optional[Signifier] = None, status: TaskStatus = TaskStatus.TODO, migrated_from: Optional[str] = None) -> None:
-        super().__init__(name, description, log_date, signifier)
-        self._status = status
-        self._migrated_from = migrated_from
-
-    @property
-    def status(self) -> TaskStatus:
-        return self._status
-
-    @property
-    def migrated_from(self) -> Optional[str]:
-        return self._migrated_from
-
-    # Renvoie le symbole Bullet Journal correspondant à l'état actuel de la tâche
-    @property
-    def symbol(self) -> str:
-        if self._status == TaskStatus.TODO:
-            return "•"  # Pour une tâche à faire
-        elif self._status == TaskStatus.DONE:
-            return "×"  # Pour une tâche terminée
-        elif self._status == TaskStatus.MIGRATED:
-            return ">"  # Pour une tâche migrée vers un autre jour
-        elif self._status == TaskStatus.SCHEDULED:
-            return "<"  # Pour une tâche planifiée
-        return "•"  # Pour une tâche abandonnée
-
-    def is_pending(self) -> bool:
-        return self._status == TaskStatus.TODO
-
-    def complete(self) -> None:
-        if self._status != TaskStatus.TODO:
-            raise ValueError("La tâche n'est plus à faire.")
-        self._status = TaskStatus.DONE
-
-    def cancel(self) -> None:
-        if self._status != TaskStatus.TODO:
-            raise ValueError("La tâche n'est plus à faire.")
-        self._status = TaskStatus.CANCELLED
-
-    # Marque cette tâche comme migrée et renvoie une nouvelle copie pour la date cible.
-    def migrate(self, new_date: date) -> "Task":
-        if self._status != TaskStatus.TODO:
-            raise ValueError("La tâche n'est plus à faire.")
-        if new_date <= self._log_date:
-            raise ValueError("La nouvelle date doit être après la date actuelle de la tâche.")
-        self._status = TaskStatus.MIGRATED
-        return Task(self.name, self.description, new_date, self.signifier, TaskStatus.TODO, migrated_from=self.id)
-
-    # Marque cette tâche comme planifiée et renvoie une nouvelle copie pour une date future.
-    def schedule(self, scheduled_date: date) -> "Task":
-        if self._status != TaskStatus.TODO:
-            raise ValueError("La tâche n'est plus à faire.")
-        if scheduled_date <= self._log_date:
-            raise ValueError("La date planifiée doit être après la date actuelle de la tâche.")
-        self._status = TaskStatus.SCHEDULED
-        return Task(self.name, self.description, scheduled_date, self.signifier, TaskStatus.TODO, migrated_from=self.id)
-
-
 class Event(Entry):
     # Classe représentant un événement du Bullet Journal
 
-    # Initialise l'événement avec une date et une heure optionnelle.
+    # Initialise l'événement avec une date obligatoire et une heure optionnelle.
     def __init__(self, name: str, description: str, event_date: date, event_time: Optional[time] = None, signifier: Optional[Signifier] = None) -> None:
+        # On vérifie la date avant le super() sinon une date vide deviendrait la date du jour
+        validate_date(event_date)
         super().__init__(name, description, event_date, signifier)
-        self._event_time = event_time
+        self._event_time = validate_time(event_time)
 
     @property
     def event_date(self) -> date:
@@ -146,14 +144,42 @@ class Event(Entry):
     def symbol(self) -> str:
         return "○"
 
+    # Ajoute le type et l'heure de l'événement au dictionnaire
+    def to_dict(self) -> dict:
+        data = super().to_dict()
+        data["type"] = "event"
+        data["event_time"] = self._event_time.isoformat() if self._event_time else None
+        return data
+
+    # Reconstruit un événement à partir du dictionnaire produit par to_dict
+    @classmethod
+    def from_dict(cls, data: dict) -> "Event":
+        event_time = time.fromisoformat(data["event_time"]) if data["event_time"] else None
+        event = cls(data["name"], data["description"], date.fromisoformat(data["log_date"]), event_time)
+        event._load_common(data)
+        return event
+
 
 class Note(Entry):
     # Classe représentant une note du Bullet Journal
 
-    # Initialise la note avec un nom et une description.
+    # Initialise la note avec un nom et une description
     def __init__(self, name: str, description: str, log_date: Optional[date] = None, signifier: Optional[Signifier] = None) -> None:
         super().__init__(name, description, log_date, signifier)
 
     @property
     def symbol(self) -> str:
         return "–"
+
+    # Ajoute le type de l'entrée au dictionnaire
+    def to_dict(self) -> dict:
+        data = super().to_dict()
+        data["type"] = "note"
+        return data
+
+    # Reconstruit une note à partir du dictionnaire produit par to_dict
+    @classmethod
+    def from_dict(cls, data: dict) -> "Note":
+        note = cls(data["name"], data["description"], date.fromisoformat(data["log_date"]))
+        note._load_common(data)
+        return note
