@@ -10,6 +10,7 @@ import logging
 
 from bujo.entries import Entry, Event, Note, Signifier, Task, TaskStatus
 from bujo.exceptions import BujoError
+from bujo.journal import Journal
 from bujo.logging_config import setup_logging
 
 # Liste des noms disponibles avec « from bujo import ... ».
@@ -17,6 +18,7 @@ __all__ = [
     "BujoError",
     "Entry",
     "Event",
+    "Journal",
     "Note",
     "Signifier",
     "Task",
