@@ -15,6 +15,7 @@ from bujo.entries import (
     Note,
     Signifier,
     Task,
+    TaskStatus,
 )
 from bujo.exceptions import (
     CollectionNotFoundError,
@@ -257,7 +258,45 @@ class Journal:
                 "elle n'a pas d'état à changer."
             )
         return entry
-
+    
+    def search(
+        self,
+        text: str = "",
+        entry_type: Optional[str] = None,
+        status: Optional[TaskStatus] = None,
+        signifier: Optional[Signifier] = None,
+        start: Optional[date] = None,
+        end: Optional[date] = None,
+    ) -> list[Entry]:
+        
+        # Cherche des entrées dans tout le journal
+        found = []
+        for entry in self.entries:
+            # On passe à l'entrée suivante dès qu'un critère n'est pas respecté
+            in_name = text.lower() in entry.name.lower()
+            in_description = text.lower() in entry.description.lower()
+            if not in_name and not in_description:
+                continue
+            if entry_type == "task" and not isinstance(entry, Task):
+                continue
+            if entry_type == "event" and not isinstance(entry, Event):
+                continue
+            if entry_type == "note" and not isinstance(entry, Note):
+                continue
+        
+            if status is not None:
+                if not isinstance(entry, Task) or entry.status != status:
+                    continue
+            if signifier is not None and entry.signifier != signifier:
+                continue
+            # La période compare la date du log, bornes incluses
+            if start is not None and entry.log_date < start:
+                continue
+            if end is not None and entry.log_date > end:
+                continue
+            found.append(entry)
+        return found
+        
     # Modification
 
     def complete_task(self, entry_id: str) -> None:

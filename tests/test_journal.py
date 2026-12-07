@@ -90,9 +90,50 @@ def test_pending_tasks(journal: Journal) -> None:
     journal.complete_task(task1.id)
     assert journal.pending_tasks == [task2]
 
+# Le texte est cherché dans le nom et la description, sans casse
+def test_search_text(journal: Journal) -> None:
+    task = journal.add_task("Réviser Python", day=DAY)
+    note = journal.add_note("Idée", "Un cours de PYTHON")
+    journal.add_task("Faire un exercice", day=DAY)
+    assert journal.search("python") == [task, note]
+    assert journal.search("cuisine") == []
+    assert len(journal.search()) == 3
+
+
+# On peut filtrer par type d'entrée et par état de tâche
+def test_search_type_and_status(journal: Journal) -> None:
+    done = journal.add_task("Courses", day=DAY)
+    todo = journal.add_task("Réviser", day=DAY)
+    event = journal.add_event("Cours", DAY)
+    note = journal.add_note("Idée")
+    journal.complete_task(done.id)
+    assert journal.search(entry_type="task") == [done, todo]
+    assert journal.search(entry_type="event") == [event]
+    assert journal.search(entry_type="note") == [note]
+    assert journal.search(status=TaskStatus.DONE) == [done]
+    assert journal.search("cours", entry_type="event") == [event]
+
+
+# On peut ne garder que les entrées qui portent un signifiant
+def test_search_signifier(journal: Journal) -> None:
+    urgent = journal.add_task("Rapport", day=DAY, signifier=Signifier.PRIORITY)
+    idea = journal.add_task("Appli", day=DAY, signifier=Signifier.IDEA)
+    journal.add_task("Courses", day=DAY)
+    assert journal.search(signifier=Signifier.PRIORITY) == [urgent]
+    assert journal.search(signifier=Signifier.IDEA) == [idea]
+
+
+# La période compare la date du log, bornes incluses
+def test_search_period(journal: Journal) -> None:
+    first = journal.add_task("Lundi", day=date(2026, 11, 2))
+    middle = journal.add_event("Mercredi", date(2026, 11, 4))
+    last = journal.add_task("Vendredi", day=date(2026, 11, 6))
+    assert journal.search(start=date(2026, 11, 4)) == [middle, last]
+    assert journal.search(end=date(2026, 11, 4)) == [first, middle]
+    assert journal.search(start=date(2026, 11, 3), end=date(2026, 11, 5)) == [middle]
+    assert journal.search("vendredi", entry_type="task", start=date(2026, 11, 1)) == [last]
 
 # Modification
-
 
 def test_complete_and_cancel_task(journal: Journal) -> None:
     """Terminer ou abandonner une tâche change son état."""
