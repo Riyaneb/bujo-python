@@ -6,6 +6,8 @@ import pytest
 
 from bujo.entries import Signifier, TaskStatus
 from bujo.exceptions import (
+    CollectionNotFoundError,
+    DuplicateCollectionError,
     EntryNotFoundError,
     InvalidTransitionError,
 )
@@ -69,6 +71,18 @@ def test_complete_an_event_is_forbidden(journal: Journal) -> None:
         journal.complete_task(event.id)
 
 
+def test_pages_are_sorted(journal: Journal) -> None:
+    # Les pages : mois triés, puis jours triés, puis collections
+    journal.create_collection("Voyages")
+    journal.create_collection("Films")
+    journal.add_task("Plus tard", day=NEXT_DAY)
+    journal.add_task("Plus tôt", day=DAY)
+    journal.add_monthly_task("Plus tard", year=2027, month=1)
+    journal.add_monthly_task("Plus tôt", year=2026, month=12)
+    titles = [page.title for page in journal.pages]
+    assert titles == ["Monthly Log 12/2026","Monthly Log 01/2027","Daily Log du 14/11/2026","Daily Log du 15/11/2026","Collection : Films","Collection : Voyages"]
+
+
 def test_pending_tasks(journal: Journal) -> None:
     """Seules les tâches à faire sont renvoyées."""
     task1 = journal.add_task("Tâche 1", day=NEXT_DAY)
@@ -104,3 +118,64 @@ def test_set_signifier(journal: Journal) -> None:
     task = journal.add_task("Tâche", day=DAY)
     journal.set_signifier(task.id, Signifier.IDEA)
     assert task.signifier == Signifier.IDEA
+
+
+# Collections
+
+def test_create_and_find_collection(journal: Journal) -> None:
+    # On retrouve une collection sans tenir compte des majuscules
+    collection = journal.create_collection("Livres")
+    assert journal.collections == [collection]
+    assert journal.collection("LIVRES") is collection
+
+
+def test_duplicate_collection_fails(journal: Journal) -> None:
+    # Deux collections ne peuvent pas avoir le même nom
+    journal.create_collection("Livres")
+    with pytest.raises(DuplicateCollectionError):
+        journal.create_collection("livres")
+
+
+def test_unknown_collection_fails(journal: Journal) -> None:
+    # Une collection inconnue lève CollectionNotFoundError
+    with pytest.raises(CollectionNotFoundError):
+        journal.add_collection_note("Films", "Dune")
+
+
+def test_collection_entries(journal: Journal) -> None:
+    # Notes et tâches de collection se gèrent comme les autres
+    collection = journal.create_collection("Livres")
+    note = journal.add_collection_note("Livres", "Dune", "Frank Herbert")
+    task = journal.add_collection_task("Livres", "Acheter Fondation")
+    assert collection.entries == [note, task]
+    journal.complete_task(task.id)
+    assert task.status == TaskStatus.DONE
+    journal.delete_entry(note.id)
+    assert collection.entries == [task]
+
+
+# Future Log
+def test_future_log_default(journal: Journal) -> None:
+    # Par défaut, le Future Log couvre les 6 mois qui suivent.
+    months = journal.future_log(today=TODAY).months_covered()
+    assert months[0] == (2026, 12)
+    assert months[-1] == (2027, 5)
+    assert len(journal.future_log().months_covered()) == 6
+
+
+def test_future_log_content(journal: Journal) -> None:
+    # Le Future Log reprend les tâches et événements des mois couverts.
+    current = journal.add_monthly_task("Ce mois-ci", year=2026, month=11)
+    monthly = journal.add_monthly_task("Vacances", year=2027, month=1)
+    event = journal.add_event("Concert", date(2027, 1, 15), time(20, 0))
+    task = journal.add_task("Billets", day=date(2026, 12, 3))
+    future = journal.future_log(months=3, today=TODAY)
+    assert future.entries_for(2026, 12) == [task]
+    assert future.entries_for(2027, 1) == [monthly, event]
+    assert current not in future.entries
+
+
+def test_future_log_creates_no_page(journal: Journal) -> None:
+    # Construire le Future Log ne crée aucune page dans le journal.
+    journal.future_log(today=TODAY)
+    assert journal.pages == []

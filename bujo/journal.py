@@ -17,14 +17,18 @@ from bujo.entries import (
     Task,
 )
 from bujo.exceptions import (
+    CollectionNotFoundError,
+    DuplicateCollectionError,
     EntryNotFoundError,
     InvalidTransitionError,
 )
 from bujo.logs import (
     Collection,
     DailyLog,
+    FutureLog,
     Log,
     MonthlyLog,
+    next_month,
 )
 
 logger = logging.getLogger(__name__)
@@ -98,6 +102,63 @@ class Journal:
     def pages(self) -> list[Log]:
         """Toutes les pages : mois, puis jours, puis collections."""
         return self.monthly_logs + self.daily_logs + self.collections
+
+    def future_log(self, months: int = 6, today: Optional[date] = None) -> FutureLog:
+        # Construit le Future Log des mois qui suivent today.
+        if today is None:
+            today = date.today()
+        start_year, start_month = next_month(today.year, today.month)
+        future = FutureLog(start_year, start_month, months)
+        for monthly in self.monthly_logs:
+            for entry in monthly.entries:
+                future.add(entry)
+        for daily in self.daily_logs:
+            for entry in daily.entries:
+                if not isinstance(entry, Note):
+                    future.add(entry)
+        return future
+
+    # Collections
+
+    def create_collection(self, name: str) -> Collection:
+        # Crée une nouvelle collection
+
+        collection = Collection(name)
+        key = collection.name.lower()
+        if key in self._collections:
+            logger.error("Collection déjà existante : %s", name)
+            raise DuplicateCollectionError(f"La collection {name} existe.")
+        self._collections[key] = collection
+        logger.info("Collection créée : %s", collection.name)
+        return collection
+
+    def collection(self, name: str) -> Collection:
+        # Renvoie une collection à partir de son nom.
+        key = name.strip().lower()
+        if key not in self._collections:
+            logger.error("Collection introuvable : %s", name)
+            raise CollectionNotFoundError(f"Pas de collection {name}.")
+        return self._collections[key]
+
+    def add_collection_task(
+        self,
+        collection_name: str,
+        name: str,
+        description: str = "",
+        signifier: Optional[Signifier] = None,
+    ) -> Task:
+        #Ajoute une tâche dans une collection et la renvoie.
+        task = Task(name, description, signifier=signifier)
+        self._store(self.collection(collection_name), task)
+        return task
+
+    def add_collection_note(
+        self, collection_name: str, name: str, description: str = ""
+    ) -> Note:
+        # Ajoute une note dans une collection et la renvoie.
+        note = Note(name, description)
+        self._store(self.collection(collection_name), note)
+        return note
 
     # Ajout d'entrées
 
