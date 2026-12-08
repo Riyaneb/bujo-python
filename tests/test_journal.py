@@ -1,5 +1,6 @@
 """Tests de la classe Journal (pages, collections, migration, sauvegarde)."""
 
+import json
 from datetime import date, time, timedelta
 
 import pytest
@@ -8,6 +9,7 @@ from bujo.entries import Signifier, TaskStatus
 from bujo.exceptions import (
     CollectionNotFoundError,
     DuplicateCollectionError,
+    DuplicateEntryError,
     EntryNotFoundError,
     InvalidTransitionError,
 )
@@ -288,3 +290,27 @@ def test_future_log_creates_no_page(journal: Journal) -> None:
     """Construire le Future Log ne crée aucune page dans le journal."""
     journal.future_log(today=TODAY)
     assert journal.pages == []
+
+
+# Conversion en dictionnaire
+
+
+def test_round_trip(full_journal: Journal) -> None:
+    """Un journal reconstruit contient les mêmes pages et entrées."""
+    data = full_journal.to_dict()
+    assert json.loads(json.dumps(data)) == data
+    restored = Journal.from_dict(data)
+    assert len(restored.pages) == len(full_journal.pages)
+    for entry in full_journal.entries:
+        other = restored.get_entry(entry.id)
+        assert other.name == entry.name
+        assert other.symbol == entry.symbol
+
+
+def test_duplicate_entry_ids_are_refused(full_journal: Journal) -> None:
+    """Deux entrées avec le même identifiant sont refusées."""
+    data = full_journal.to_dict()
+    entries = data["daily_logs"][0]["entries"]
+    entries.append(entries[0])
+    with pytest.raises(DuplicateEntryError):
+        Journal.from_dict(data)

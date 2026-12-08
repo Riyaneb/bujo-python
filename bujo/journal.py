@@ -16,10 +16,12 @@ from bujo.entries import (
     Signifier,
     Task,
     TaskStatus,
+    entry_from_dict,
 )
 from bujo.exceptions import (
     CollectionNotFoundError,
     DuplicateCollectionError,
+    DuplicateEntryError,
     EntryNotFoundError,
     InvalidTransitionError,
 )
@@ -416,9 +418,84 @@ class Journal:
         self._store(target, copy)
         return copy
 
+    # Conversion en dictionnaire (pour la sauvegarde JSON)
+
+    def to_dict(self) -> dict:
+        """Convertit tout le journal en dictionnaire compatible avec JSON."""
+        daily_logs = []
+        for log in self.daily_logs:
+            daily_logs.append({
+                "day": log.day.isoformat(),
+                "entries": self._entries_to_dicts(log),
+            })
+        monthly_logs = []
+        for log in self.monthly_logs:
+            monthly_logs.append({
+                "year": log.year,
+                "month": log.month,
+                "entries": self._entries_to_dicts(log),
+            })
+        collections = []
+        for collection in self.collections:
+            collections.append({
+                "name": collection.name,
+                "entries": self._entries_to_dicts(collection),
+            })
+        return {
+            "daily_logs": daily_logs,
+            "monthly_logs": monthly_logs,
+            "collections": collections,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Journal":
+        """Reconstruit un journal à partir d'un dictionnaire.
+
+        Raises:
+            KeyError: Si une information manque.
+            ValueError: Si une valeur est invalide.
+            DuplicateEntryError: Si deux entrées ont le même identifiant.
+            DuplicateCollectionError: Si deux collections ont le même nom.
+        """
+        journal = cls()
+        for item in data["daily_logs"]:
+            log = journal.daily_log(date.fromisoformat(item["day"]))
+            journal._load_entries(log, item["entries"])
+        for item in data["monthly_logs"]:
+            log = journal.monthly_log(item["year"], item["month"])
+            journal._load_entries(log, item["entries"])
+        for item in data["collections"]:
+            log = journal.create_collection(item["name"])
+            journal._load_entries(log, item["entries"])
+        return journal
+
     # Méthodes internes
 
     def _store(self, log: Log, entry: Entry) -> None:
         """Range une entrée dans une page."""
         log.add(entry)
         logger.debug("%r ajoutée dans « %s »", entry, log.title)
+
+    def _entries_to_dicts(self, log: Log) -> list[dict]:
+        """Convertit les entrées d'une page en liste de dictionnaires."""
+        result = []
+        for entry in log.entries:
+            result.append(entry.to_dict())
+        return result
+
+    def _load_entries(self, log: Log, items: list[dict]) -> None:
+        """Reconstruit des entrées et les range dans une page.
+
+        Raises:
+            DuplicateEntryError: Si un identifiant existe déjà.
+        """
+        existing_ids = []
+        for entry in self.entries:
+            existing_ids.append(entry.id)
+        for item in items:
+            entry = entry_from_dict(item)
+            if entry.id in existing_ids:
+                logger.error("Identifiant en double : %s", entry.id)
+                raise DuplicateEntryError(f"{entry.id} est en double.")
+            existing_ids.append(entry.id)
+            self._store(log, entry)
