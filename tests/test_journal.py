@@ -6,6 +6,8 @@ import pytest
 
 from bujo.entries import Signifier, TaskStatus
 from bujo.exceptions import (
+    CollectionNotFoundError,
+    DuplicateCollectionError,
     EntryNotFoundError,
     InvalidTransitionError,
 )
@@ -69,6 +71,18 @@ def test_complete_an_event_is_forbidden(journal: Journal) -> None:
         journal.complete_task(event.id)
 
 
+def test_pages_are_sorted(journal: Journal) -> None:
+    # Les pages : mois triés, puis jours triés, puis collections
+    journal.create_collection("Voyages")
+    journal.create_collection("Films")
+    journal.add_task("Plus tard", day=NEXT_DAY)
+    journal.add_task("Plus tôt", day=DAY)
+    journal.add_monthly_task("Plus tard", year=2027, month=1)
+    journal.add_monthly_task("Plus tôt", year=2026, month=12)
+    titles = [page.title for page in journal.pages]
+    assert titles == ["Monthly Log 12/2026","Monthly Log 01/2027","Daily Log du 14/11/2026","Daily Log du 15/11/2026","Collection : Films","Collection : Voyages"]
+
+
 def test_pending_tasks(journal: Journal) -> None:
     """Seules les tâches à faire sont renvoyées."""
     task1 = journal.add_task("Tâche 1", day=NEXT_DAY)
@@ -76,9 +90,50 @@ def test_pending_tasks(journal: Journal) -> None:
     journal.complete_task(task1.id)
     assert journal.pending_tasks == [task2]
 
+# Le texte est cherché dans le nom et la description, sans casse
+def test_search_text(journal: Journal) -> None:
+    task = journal.add_task("Réviser Python", day=DAY)
+    note = journal.add_note("Idée", "Un cours de PYTHON")
+    journal.add_task("Faire un exercice", day=DAY)
+    assert journal.search("python") == [task, note]
+    assert journal.search("cuisine") == []
+    assert len(journal.search()) == 3
+
+
+# On peut filtrer par type d'entrée et par état de tâche
+def test_search_type_and_status(journal: Journal) -> None:
+    done = journal.add_task("Courses", day=DAY)
+    todo = journal.add_task("Réviser", day=DAY)
+    event = journal.add_event("Cours", DAY)
+    note = journal.add_note("Idée")
+    journal.complete_task(done.id)
+    assert journal.search(entry_type="task") == [done, todo]
+    assert journal.search(entry_type="event") == [event]
+    assert journal.search(entry_type="note") == [note]
+    assert journal.search(status=TaskStatus.DONE) == [done]
+    assert journal.search("cours", entry_type="event") == [event]
+
+
+# On peut ne garder que les entrées qui portent un signifiant
+def test_search_signifier(journal: Journal) -> None:
+    urgent = journal.add_task("Rapport", day=DAY, signifier=Signifier.PRIORITY)
+    idea = journal.add_task("Appli", day=DAY, signifier=Signifier.IDEA)
+    journal.add_task("Courses", day=DAY)
+    assert journal.search(signifier=Signifier.PRIORITY) == [urgent]
+    assert journal.search(signifier=Signifier.IDEA) == [idea]
+
+
+# La période compare la date du log, bornes incluses
+def test_search_period(journal: Journal) -> None:
+    first = journal.add_task("Lundi", day=date(2026, 11, 2))
+    middle = journal.add_event("Mercredi", date(2026, 11, 4))
+    last = journal.add_task("Vendredi", day=date(2026, 11, 6))
+    assert journal.search(start=date(2026, 11, 4)) == [middle, last]
+    assert journal.search(end=date(2026, 11, 4)) == [first, middle]
+    assert journal.search(start=date(2026, 11, 3), end=date(2026, 11, 5)) == [middle]
+    assert journal.search("vendredi", entry_type="task", start=date(2026, 11, 1)) == [last]
 
 # Modification
-
 
 def test_complete_and_cancel_task(journal: Journal) -> None:
     """Terminer ou abandonner une tâche change son état."""
@@ -104,3 +159,64 @@ def test_set_signifier(journal: Journal) -> None:
     task = journal.add_task("Tâche", day=DAY)
     journal.set_signifier(task.id, Signifier.IDEA)
     assert task.signifier == Signifier.IDEA
+
+
+# Collections
+
+def test_create_and_find_collection(journal: Journal) -> None:
+    # On retrouve une collection sans tenir compte des majuscules
+    collection = journal.create_collection("Livres")
+    assert journal.collections == [collection]
+    assert journal.collection("LIVRES") is collection
+
+
+def test_duplicate_collection_fails(journal: Journal) -> None:
+    # Deux collections ne peuvent pas avoir le même nom
+    journal.create_collection("Livres")
+    with pytest.raises(DuplicateCollectionError):
+        journal.create_collection("livres")
+
+
+def test_unknown_collection_fails(journal: Journal) -> None:
+    # Une collection inconnue lève CollectionNotFoundError
+    with pytest.raises(CollectionNotFoundError):
+        journal.add_collection_note("Films", "Dune")
+
+
+def test_collection_entries(journal: Journal) -> None:
+    # Notes et tâches de collection se gèrent comme les autres
+    collection = journal.create_collection("Livres")
+    note = journal.add_collection_note("Livres", "Dune", "Frank Herbert")
+    task = journal.add_collection_task("Livres", "Acheter Fondation")
+    assert collection.entries == [note, task]
+    journal.complete_task(task.id)
+    assert task.status == TaskStatus.DONE
+    journal.delete_entry(note.id)
+    assert collection.entries == [task]
+
+
+# Future Log
+def test_future_log_default(journal: Journal) -> None:
+    # Par défaut, le Future Log couvre les 6 mois qui suivent.
+    months = journal.future_log(today=TODAY).months_covered()
+    assert months[0] == (2026, 12)
+    assert months[-1] == (2027, 5)
+    assert len(journal.future_log().months_covered()) == 6
+
+
+def test_future_log_content(journal: Journal) -> None:
+    # Le Future Log reprend les tâches et événements des mois couverts.
+    current = journal.add_monthly_task("Ce mois-ci", year=2026, month=11)
+    monthly = journal.add_monthly_task("Vacances", year=2027, month=1)
+    event = journal.add_event("Concert", date(2027, 1, 15), time(20, 0))
+    task = journal.add_task("Billets", day=date(2026, 12, 3))
+    future = journal.future_log(months=3, today=TODAY)
+    assert future.entries_for(2026, 12) == [task]
+    assert future.entries_for(2027, 1) == [monthly, event]
+    assert current not in future.entries
+
+
+def test_future_log_creates_no_page(journal: Journal) -> None:
+    # Construire le Future Log ne crée aucune page dans le journal.
+    journal.future_log(today=TODAY)
+    assert journal.pages == []

@@ -15,16 +15,21 @@ from bujo.entries import (
     Note,
     Signifier,
     Task,
+    TaskStatus,
 )
 from bujo.exceptions import (
+    CollectionNotFoundError,
+    DuplicateCollectionError,
     EntryNotFoundError,
     InvalidTransitionError,
 )
 from bujo.logs import (
     Collection,
     DailyLog,
+    FutureLog,
     Log,
     MonthlyLog,
+    next_month,
 )
 
 logger = logging.getLogger(__name__)
@@ -98,6 +103,63 @@ class Journal:
     def pages(self) -> list[Log]:
         """Toutes les pages : mois, puis jours, puis collections."""
         return self.monthly_logs + self.daily_logs + self.collections
+
+    def future_log(self, months: int = 6, today: Optional[date] = None) -> FutureLog:
+        # Construit le Future Log des mois qui suivent today.
+        if today is None:
+            today = date.today()
+        start_year, start_month = next_month(today.year, today.month)
+        future = FutureLog(start_year, start_month, months)
+        for monthly in self.monthly_logs:
+            for entry in monthly.entries:
+                future.add(entry)
+        for daily in self.daily_logs:
+            for entry in daily.entries:
+                if not isinstance(entry, Note):
+                    future.add(entry)
+        return future
+
+    # Collections
+
+    def create_collection(self, name: str) -> Collection:
+        # Crée une nouvelle collection
+
+        collection = Collection(name)
+        key = collection.name.lower()
+        if key in self._collections:
+            logger.error("Collection déjà existante : %s", name)
+            raise DuplicateCollectionError(f"La collection {name} existe.")
+        self._collections[key] = collection
+        logger.info("Collection créée : %s", collection.name)
+        return collection
+
+    def collection(self, name: str) -> Collection:
+        # Renvoie une collection à partir de son nom.
+        key = name.strip().lower()
+        if key not in self._collections:
+            logger.error("Collection introuvable : %s", name)
+            raise CollectionNotFoundError(f"Pas de collection {name}.")
+        return self._collections[key]
+
+    def add_collection_task(
+        self,
+        collection_name: str,
+        name: str,
+        description: str = "",
+        signifier: Optional[Signifier] = None,
+    ) -> Task:
+        #Ajoute une tâche dans une collection et la renvoie.
+        task = Task(name, description, signifier=signifier)
+        self._store(self.collection(collection_name), task)
+        return task
+
+    def add_collection_note(
+        self, collection_name: str, name: str, description: str = ""
+    ) -> Note:
+        # Ajoute une note dans une collection et la renvoie.
+        note = Note(name, description)
+        self._store(self.collection(collection_name), note)
+        return note
 
     # Ajout d'entrées
 
@@ -196,7 +258,45 @@ class Journal:
                 "elle n'a pas d'état à changer."
             )
         return entry
-
+    
+    def search(
+        self,
+        text: str = "",
+        entry_type: Optional[str] = None,
+        status: Optional[TaskStatus] = None,
+        signifier: Optional[Signifier] = None,
+        start: Optional[date] = None,
+        end: Optional[date] = None,
+    ) -> list[Entry]:
+        
+        # Cherche des entrées dans tout le journal
+        found = []
+        for entry in self.entries:
+            # On passe à l'entrée suivante dès qu'un critère n'est pas respecté
+            in_name = text.lower() in entry.name.lower()
+            in_description = text.lower() in entry.description.lower()
+            if not in_name and not in_description:
+                continue
+            if entry_type == "task" and not isinstance(entry, Task):
+                continue
+            if entry_type == "event" and not isinstance(entry, Event):
+                continue
+            if entry_type == "note" and not isinstance(entry, Note):
+                continue
+        
+            if status is not None:
+                if not isinstance(entry, Task) or entry.status != status:
+                    continue
+            if signifier is not None and entry.signifier != signifier:
+                continue
+            # La période compare la date du log, bornes incluses
+            if start is not None and entry.log_date < start:
+                continue
+            if end is not None and entry.log_date > end:
+                continue
+            found.append(entry)
+        return found
+        
     # Modification
 
     def complete_task(self, entry_id: str) -> None:
