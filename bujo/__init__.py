@@ -12,6 +12,7 @@ from bujo.entries import Entry, Event, Note, Signifier, Task, TaskStatus
 from bujo.exceptions import BujoError
 from bujo.journal import Journal
 from bujo.logging_config import setup_logging
+from bujo.storage import load_journal, save_journal
 
 # Liste des noms disponibles avec « from bujo import ... ».
 __all__ = [
@@ -23,6 +24,8 @@ __all__ = [
     "Signifier",
     "Task",
     "TaskStatus",
+    "load_journal",
+    "save_journal",
     "setup_logging",
 ]
 
