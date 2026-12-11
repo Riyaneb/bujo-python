@@ -25,3 +25,67 @@ conda create -n bujo python=3.12 -y
 conda activate bujo
 pip install -r requirements.txt
 ```
+
+## Utilisation
+
+```python
+from datetime import date, timedelta
+
+from bujo import Journal, Signifier, load_journal, save_journal
+from bujo.display import render_log
+from bujo.export import export_month_markdown, save_markdown
+
+journal = Journal()
+journal.add_task("Réviser Python", "Chapitre POO", signifier=Signifier.PRIORITY)
+journal.add_note("Idée", "Une appli de BuJo en ligne de commande")
+journal.migrate_day(date.today(), date.today() + timedelta(days=1))
+print(render_log(journal.daily_log()))
+
+save_journal(journal, "journal.json")      # sauvegarde JSON
+journal = load_journal("journal.json")     # rechargement
+save_markdown(journal, "journal.md")       # export Markdown du journal
+print(export_month_markdown(journal, 2026, 12))  # export d'un mois
+print(journal.search("python"))            # recherche par mot-clé
+print(journal.search(signifier=Signifier.PRIORITY,
+                     start=date(2026, 12, 1)))  # par signifiant et période
+```
+
+Démonstration complète :
+
+```bash
+python demo.py
+```
+
+Le script affiche un journal dans le terminal et écrit :
+
+- `logs/debug.log` : tous les messages techniques ;
+- `logs/errors.log` : les erreurs seulement (niveaux ERROR et CRITICAL) ;
+- `exemples/journal.json` et `exemples/journal.md` : une sauvegarde et un
+  export d'exemple. Le dossier `exemples/` est créé par `demo.py` à
+  chaque lancement ; il n'est pas suivi par Git.
+
+## Fonctionnalités
+
+Niveau 1 :
+
+- ajouter, terminer, abandonner, supprimer et lister des tâches ;
+- cycle de vie : à faire, terminée, migrée, planifiée, abandonnée ;
+- trois types d'entrées : tâches, événements (date et heure), notes ;
+- identifiant unique pour chaque entrée.
+
+Niveau 2 :
+
+- Daily Logs et Monthly Logs ;
+- migration d'un jour vers un autre et d'un mois vers le suivant ;
+- signifiants (priorité, idée) ;
+- affichage avec les symboles du rapid logging ;
+- fichiers de logs techniques (`debug.log` et `errors.log`).
+
+Niveau 3 :
+
+- Future Log (vue des mois à venir) ;
+- collections thématiques et index ;
+- sauvegarde et chargement en JSON (sans `pickle`) ;
+- export Markdown du journal entier, d'une page ou d'un mois ;
+- recherche par mot-clé, type d'entrée, état de la tâche, signifiant et
+  période.
