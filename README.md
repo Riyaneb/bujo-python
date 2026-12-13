@@ -89,3 +89,48 @@ Niveau 3 :
 - export Markdown du journal entier, d'une page ou d'un mois ;
 - recherche par mot-clé, type d'entrée, état de la tâche, signifiant et
   période.
+
+## Tests et qualité
+
+```bash
+pytest --cov=bujo --cov-report=term-missing   # tests et couverture
+flake8 .                                      # respect de PEP 8
+pydocstyle .                                  # présence des docstrings
+```
+
+Les 97 tests sont regroupés par module (un fichier par
+module) et la couverture est de 100 %. Ces vérifications sont aussi
+lancées automatiquement par GitHub Actions à chaque push
+(`.github/workflows/ci.yml`), ainsi que la construction de la
+documentation.
+
+## Documentation
+
+```bash
+sphinx-build -b html docs docs/_build/html
+```
+
+Ouvrir ensuite `docs/_build/html/index.html` dans un navigateur. La
+conception (diagrammes de classes et d'états, choix techniques) est
+décrite plus bas, dans la section « Conception ».
+
+## Structure du projet
+
+```text
+./
+├── bujo/                  # code de la bibliothèque
+│   ├── __init__.py        # API publique du paquet
+│   ├── exceptions.py      # exceptions personnalisées
+│   ├── entries.py         # états, signifiants, validation, Entry, Task, Event, Note
+│   ├── logs.py            # Log, DailyLog, MonthlyLog, Collection, FutureLog
+│   ├── journal.py         # Journal (point d'entrée, recherche)
+│   ├── display.py         # affichage avec les symboles
+│   ├── storage.py         # sauvegarde et chargement JSON
+│   ├── export.py          # export Markdown
+│   └── logging_config.py  # fichiers de logs techniques
+├── tests/                 # tests unitaires (pytest)
+├── docs/                  # documentation Sphinx
+├── logs/                  # fichiers de logs produits par la démo
+├── demo.py                # script de démonstration
+└── requirements.txt       # dépendances
+```
