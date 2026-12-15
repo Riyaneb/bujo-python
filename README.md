@@ -9,9 +9,9 @@ JSON, export Markdown et recherche.
 
 ## Équipe
 
-- Ethan
-- Riyane
-- Antoine
+- Ethan Gnassounou-Boulay
+- Riyane Bouakaz
+- Antoine Renaud
 
 ## Installation
 
