@@ -134,3 +134,57 @@ décrite plus bas, dans la section « Conception ».
 ├── demo.py                # script de démonstration
 └── requirements.txt       # dépendances
 ```
+
+## Conception
+
+### Les entrées
+
+Il y a trois types d'entrées : les tâches, les événements et les notes. Elles héritent toutes de la classe abstraite `Entry`, qui contient ce qu'elles ont en commun : l'identifiant, le nom, la description, la date de création, la date du log et le signifiant.
+
+```
+Entry (classe abstraite)
+├── Task   : avec un état (à faire, terminée, migrée, planifiée, abandonnée)
+├── Event  : avec une date et une heure facultative
+└── Note
+```
+
+### Les pages et le journal
+
+Les pages héritent de la classe abstraite `Log`.
+
+```
+Log (classe abstraite)
+├── DailyLog    : les entrées d'un jour
+├── MonthlyLog  : les tâches d'un mois
+├── Collection  : une page à thème (livres, courses, etc...)
+└── FutureLog   : les mois à venir
+```
+
+La classe `Journal` crée les pages et y range les entrées. Le Future Log n'est pas stocké, il est recalculé à chaque fois qu'on le demande.
+
+### Cycle de vie d'une tâche
+
+Une tâche commence avec l'état "à faire". Depuis cet état, on peut la terminer, l'abandonner, la migrer ou la planifier. Une fois sortie de l'état "à faire", elle ne peut plus changer, sinon on a une `InvalidTransitionError`.
+
+```
+À faire -> Terminée     (complete)
+        -> Abandonnée   (cancel)
+        -> Migrée       (migrate)
+        -> Planifiée    (schedule)
+```
+
+### Les exceptions
+
+Toutes nos exceptions héritent de `BujoError`, ce qui permet de toutes les attraper avec un seul `except`.
+
+### Choix de conception
+
+- Chaque entrée a un identifiant unique `uuid4`, car deux tâches peuvent avoir le même nom.
+- Les attributs sont privés et l'état d'une tâche ne change qu'avec ses méthodes.
+- Quand on migre une tâche, l'originale reste marquée `>` et une copie "à faire" est créée à la nouvelle date.
+- La sauvegarde se fait en JSON pour plus de sécurité.
+- Les messages techniques passent par `logging`, dans `debug.log` et `errors.log`.
+
+## Organisation du travail
+
+Chaque fonctionnalité a été développée sur sa propre branche, puis fusionnée dans `main` avec une Pull Request relue par un autre membre du groupe. Les tags `v0.1.0`, `v0.2.0` et `v1.0.0` marquent les versions stables.
