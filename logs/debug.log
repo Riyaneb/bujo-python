@@ -1,0 +1,46 @@
+2026-12-15 19:04:58,011 | DEBUG    | bujo.journal | Task('Réviser Python', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,012 | DEBUG    | bujo.journal | Task('Faire les courses', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,012 | DEBUG    | bujo.journal | Task('Appeler la banque', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,012 | DEBUG    | bujo.journal | Task('Rendre le rapport', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,012 | DEBUG    | bujo.journal | Task('Tâche notée en double', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,012 | DEBUG    | bujo.journal | Event('Cours de Python', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,012 | DEBUG    | bujo.journal | Event('Réunion de projet', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,012 | DEBUG    | bujo.journal | Note('Une version en ligne de commande', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,012 | DEBUG    | bujo.journal | Task('Préparer le rendu du projet', 2026-12-01) ajoutée dans « Monthly Log 12/2026 »
+2026-12-15 19:04:58,012 | DEBUG    | bujo.journal | Event('Concert', 2027-01-10) ajoutée dans « Daily Log du 10/01/2027 »
+2026-12-15 19:04:58,012 | DEBUG    | bujo.journal | Event('Soutenance', 2027-02-15) ajoutée dans « Daily Log du 15/02/2027 »
+2026-12-15 19:04:58,012 | INFO     | bujo.journal | Collection créée : Livres à lire
+2026-12-15 19:04:58,013 | DEBUG    | bujo.journal | Note('Dune', 2026-12-15) ajoutée dans « Collection : Livres à lire »
+2026-12-15 19:04:58,013 | DEBUG    | bujo.journal | Task('Acheter Fondation', 2026-12-15) ajoutée dans « Collection : Livres à lire »
+2026-12-15 19:04:58,013 | INFO     | bujo.entries | Tâche terminée : Task('Faire les courses', 2026-12-15)
+2026-12-15 19:04:58,013 | INFO     | bujo.entries | Tâche abandonnée : Task('Appeler la banque', 2026-12-15)
+2026-12-15 19:04:58,013 | INFO     | bujo.journal | Entrée supprimée : a0186c62cf474aad8633a0a684a6991c
+2026-12-15 19:04:58,013 | INFO     | bujo.entries | Tâche planifiée au 2027-01-01 : Task('Rendre le rapport', 2026-12-15)
+2026-12-15 19:04:58,013 | DEBUG    | bujo.journal | Task('Rendre le rapport', 2027-01-01) ajoutée dans « Monthly Log 01/2027 »
+2026-12-15 19:04:58,013 | INFO     | bujo.entries | Tâche migrée au 2026-12-16 : Task('Réviser Python', 2026-12-15)
+2026-12-15 19:04:58,013 | DEBUG    | bujo.journal | Task('Réviser Python', 2026-12-16) ajoutée dans « Daily Log du 16/12/2026 »
+2026-12-15 19:04:58,013 | INFO     | bujo.entries | Tâche migrée au 2027-01-01 : Task('Préparer le rendu du projet', 2026-12-01)
+2026-12-15 19:04:58,013 | DEBUG    | bujo.journal | Task('Préparer le rendu du projet', 2027-01-01) ajoutée dans « Monthly Log 01/2027 »
+2026-12-15 19:04:58,015 | INFO     | bujo.storage | Journal enregistré dans exemples/journal.json
+2026-12-15 19:04:58,015 | DEBUG    | bujo.journal | Task('Réviser Python', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,016 | DEBUG    | bujo.journal | Task('Faire les courses', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,016 | DEBUG    | bujo.journal | Task('Appeler la banque', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,016 | DEBUG    | bujo.journal | Task('Rendre le rapport', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,016 | DEBUG    | bujo.journal | Event('Cours de Python', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,016 | DEBUG    | bujo.journal | Event('Réunion de projet', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,016 | DEBUG    | bujo.journal | Note('Une version en ligne de commande', 2026-12-15) ajoutée dans « Daily Log du 15/12/2026 »
+2026-12-15 19:04:58,016 | DEBUG    | bujo.journal | Task('Réviser Python', 2026-12-16) ajoutée dans « Daily Log du 16/12/2026 »
+2026-12-15 19:04:58,016 | DEBUG    | bujo.journal | Event('Concert', 2027-01-10) ajoutée dans « Daily Log du 10/01/2027 »
+2026-12-15 19:04:58,016 | DEBUG    | bujo.journal | Event('Soutenance', 2027-02-15) ajoutée dans « Daily Log du 15/02/2027 »
+2026-12-15 19:04:58,016 | DEBUG    | bujo.journal | Task('Préparer le rendu du projet', 2026-12-01) ajoutée dans « Monthly Log 12/2026 »
+2026-12-15 19:04:58,016 | DEBUG    | bujo.journal | Task('Rendre le rapport', 2027-01-01) ajoutée dans « Monthly Log 01/2027 »
+2026-12-15 19:04:58,016 | DEBUG    | bujo.journal | Task('Préparer le rendu du projet', 2027-01-01) ajoutée dans « Monthly Log 01/2027 »
+2026-12-15 19:04:58,016 | INFO     | bujo.journal | Collection créée : Livres à lire
+2026-12-15 19:04:58,016 | DEBUG    | bujo.journal | Note('Dune', 2026-12-15) ajoutée dans « Collection : Livres à lire »
+2026-12-15 19:04:58,016 | DEBUG    | bujo.journal | Task('Acheter Fondation', 2026-12-15) ajoutée dans « Collection : Livres à lire »
+2026-12-15 19:04:58,016 | INFO     | bujo.storage | Journal chargé depuis exemples/journal.json
+2026-12-15 19:04:58,016 | INFO     | bujo.export | Markdown exporté dans exemples/journal.md
+2026-12-15 19:04:58,016 | ERROR    | bujo.entries | Transition interdite pour Task('Réviser Python', 2026-12-15)
+2026-12-15 19:04:58,016 | ERROR    | bujo.journal | L'entrée Note('Une version en ligne de commande', 2026-12-15) n'est pas une tâche
+2026-12-15 19:04:58,017 | ERROR    | bujo.entries | Date invalide : 'demain'
+2026-12-15 19:04:58,017 | ERROR    | bujo.storage | Chargement impossible de exemples/absent.json : [Errno 2] No such file or directory: 'exemples/absent.json'
