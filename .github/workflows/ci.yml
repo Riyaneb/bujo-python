@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  qualite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+      - name: PEP 8 (flake8)
+        run: flake8 .
+      - name: Docstrings (pydocstyle)
+        run: pydocstyle .
+      - name: Tests et couverture
+        run: pytest --cov=bujo --cov-report=term-missing --cov-fail-under=90
+      - name: Documentation (Sphinx)
+        run: sphinx-build -b html docs docs/_build/html
